@@ -115,8 +115,6 @@ def happo_surrogate_loss(
 
         policies_loss += iter_surrogate_loss
 
-        torch.autograd.set_detect_anomaly(True)
-
         current_lr = (
             iter_policy.cur_lr / iter_model.custom_config['critic_lr'] * iter_model.custom_config['actor_lr']
         )
