@@ -40,6 +40,29 @@ import sys
 SYSPARAMs = deepcopy(sys.argv)
 
 
+def _parse_cmd_args(prefix: str, defaults: Dict) -> Dict:
+    """
+    collect "--<prefix>.<key>=<value>" arguments from the command line
+    Args:
+        :param prefix: "env_args" or "ray_args"
+        :param defaults: the config these arguments update
+    Returns:
+        Dict: the arguments. A value is read like a value in the yaml config files, except that it stays a
+        string if the key's default is a string (e.g. SMAC's difficulty). A key without "=<value>" is set to True.
+    """
+    user_args = {}
+    for param in SYSPARAMs:
+        if param.startswith("--{}.".format(prefix)):
+            key, has_value, value = param[len(prefix) + 3:].partition("=")
+            if not has_value:  # e.g. --ray_args.local_mode
+                user_args[key] = True
+            elif isinstance(defaults.get(key), str):
+                user_args[key] = value
+            else:
+                user_args[key] = yaml.safe_load(value)
+    return user_args
+
+
 def set_ray(config: Dict):
     """
     function of combining ray config with other configs
@@ -51,14 +74,7 @@ def set_ray(config: Dict):
         f.close()
 
     # user config
-    user_ray_args = {}
-    for param in SYSPARAMs:
-        if param.startswith("--ray_args"):
-            if "=" in param:
-                key, value = param.split(".")[1].split("=")
-                user_ray_args[key] = value
-            else:  # local_mode
-                user_ray_args[param.split(".")[1]] = True
+    user_ray_args = _parse_cmd_args("ray_args", ray_config_dict)
 
     # update config
     ray_config_dict = dict_update(ray_config_dict, user_ray_args, True)
@@ -103,11 +119,7 @@ def make_env(
     env_config_dict["env_args"] = dict_update(env_config_dict["env_args"], env_params, True)
 
     # user commandline config
-    user_env_args = {}
-    for param in SYSPARAMs:
-        if param.startswith("--env_args"):
-            key, value = param.split(".")[1].split("=")
-            user_env_args[key] = value
+    user_env_args = _parse_cmd_args("env_args", env_config_dict["env_args"])
 
     # update commandline config
     env_config_dict["env_args"] = dict_update(env_config_dict["env_args"], user_env_args, True)
