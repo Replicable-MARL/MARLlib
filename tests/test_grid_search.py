@@ -111,7 +111,7 @@ class TestBaseOnMPE(unittest.TestCase):
                  num_workers=2, share_policy="all", checkpoint_end=False)
 
 
-    def test_c4_iql(self): # search not success
+    def test_c4_iql(self):
         env = marl.make_env(environment_name="mpe", map_name="simple_spread", force_coop=True, continuous_actions=False)
         algo = marl.algos.iql(hyperparam_source="test", lr=tune.grid_search([0.0005, 0.001]))
         model = marl.build_model(env, algo, {"core_arch": "gru", "encode_layer": "8-8"})
@@ -120,14 +120,14 @@ class TestBaseOnMPE(unittest.TestCase):
 
     # VD algorithms
 
-    def test_d1_qmix(self): # search not success
+    def test_d1_qmix(self):
         env = marl.make_env(environment_name="mpe", map_name="simple_spread", force_coop=True, continuous_actions=False)
         algo = marl.algos.qmix(hyperparam_source="test", lr=tune.grid_search([0.0005, 0.001]))
         model = marl.build_model(env, algo, {"core_arch": "gru", "encode_layer": "8-8"})
         algo.fit(env, model, stop={"training_iteration": 1}, local_mode=False, num_gpus=0,
                  num_workers=2, share_policy="all", checkpoint_end=False)
 
-    def test_d2_vdn(self): # search not success
+    def test_d2_vdn(self):
         env = marl.make_env(environment_name="mpe", map_name="simple_spread", force_coop=True, continuous_actions=False)
         algo = marl.algos.vdn(hyperparam_source="test", lr=tune.grid_search([0.0005, 0.001]))
         model = marl.build_model(env, algo, {"core_arch": "gru", "encode_layer": "8-8"})

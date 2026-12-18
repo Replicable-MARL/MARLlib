@@ -20,6 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from copy import deepcopy
 from ray import tune
 from ray.rllib.agents.qmix.qmix import DEFAULT_CONFIG as JointQ_Config
 from ray.tune.utils import merge_dicts
@@ -75,7 +76,24 @@ def run_joint_q(model: Any, exp: Dict, run: Dict, env: Dict,
         "iql": None
     }
 
+    # These settings go into the tune config, like in the other algorithm scripts, so that
+    # tune.grid_search works for them: tune does not resolve values in the trainer's default config.
     config = {
+        "rollout_fragment_length": 1,
+        "buffer_size": buffer_size * episode_limit,  # in timesteps
+        "train_batch_size": train_batch_episode,  # in sequence
+        "target_network_update_freq": episode_limit * target_network_update_frequency,  # in timesteps
+        "learning_starts": episode_limit * train_batch_episode,
+        "lr": lr if restore is None else 1e-10,
+        "exploration_config": {
+            "type": "EpsilonGreedy",
+            "initial_epsilon": 1.0,
+            "final_epsilon": final_epsilon,
+            "epsilon_timesteps": epsilon_timesteps,
+        },
+        "mixer": mixer_dict[algorithm],
+        "reward_standardize": reward_standardize,  # this may affect the final performance if you turn it on
+        "optimizer": optimizer,
         "model": {
             "max_seq_len": episode_limit,  # dynamic
             "custom_model_config": back_up_config,
@@ -84,30 +102,15 @@ def run_joint_q(model: Any, exp: Dict, run: Dict, env: Dict,
 
     config.update(run)
 
-    JointQ_Config.update(
-        {
-            "rollout_fragment_length": 1,
-            "buffer_size": buffer_size * episode_limit,  # in timesteps
-            "train_batch_size": train_batch_episode,  # in sequence
-            "target_network_update_freq": episode_limit * target_network_update_frequency,  # in timesteps
-            "learning_starts": episode_limit * train_batch_episode,
-            "lr": lr if restore is None else 1e-10,
-            "exploration_config": {
-                "type": "EpsilonGreedy",
-                "initial_epsilon": 1.0,
-                "final_epsilon": final_epsilon,
-                "epsilon_timesteps": epsilon_timesteps,
-            },
-            "mixer": mixer_dict[algorithm]
-        })
+    # Copy RLlib's QMIX config instead of changing it, and add the keys MARLlib uses on top of it
+    default_config = deepcopy(JointQ_Config)
+    default_config["reward_standardize"] = False
+    default_config["training_intensity"] = None
 
-    JointQ_Config["reward_standardize"] = reward_standardize  # this may affect the final performance if you turn it on
-    JointQ_Config["optimizer"] = optimizer
-    JointQ_Config["training_intensity"] = None
-
+    # Not just "QMIX": tune looks trainers up by name, and RLlib registers its own QMIX trainer under that name.
     JQTrainer = JointQTrainer.with_updates(
-        name=algorithm.upper(),
-        default_config=JointQ_Config
+        name=algorithm.upper() + "Trainer",
+        default_config=default_config
     )
 
     map_name = exp["env_args"]["map_name"]
