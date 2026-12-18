@@ -127,8 +127,15 @@ following [this guide](https://marllib.readthedocs.io/en/latest/handbook/env.htm
 $ conda create -n marllib python=3.8 # or 3.9
 $ conda activate marllib
 $ git clone https://github.com/Replicable-MARL/MARLlib.git && cd MARLlib
+$ pip install "setuptools==65.5.0" "pip==21" "wheel==0.38.0"
 $ pip install -r requirements.txt
+$ pip install -e .
 ```
+
+> __Note__:
+> MARLlib needs Python 3.8 or 3.9, because ray 1.8.0 has no packages for newer Python versions.
+> The older setuptools, pip and wheel are needed to install gym 0.20.0: newer versions reject its package metadata.
+> `pip install -e .` makes `from marllib import marl` work outside the MARLlib folder.
 
 #### 2. install environments (optional)
 
@@ -152,9 +159,11 @@ $ python add_patch.py -y
 ### PyPI
 
 ```bash
-$ pip install --upgrade pip
-$ pip install marllib
+$ pip install "setuptools==65.5.0" "pip==21" "wheel==0.38.0"
+$ pip install marllib "gym==0.20.0" "protobuf==3.20.3"
 ```
+
+The PyPI release does not pin gym and protobuf, and newer versions of both do not work with MARLlib.
 
 ### Docker-based usage
 

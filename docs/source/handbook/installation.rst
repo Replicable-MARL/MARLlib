@@ -5,6 +5,7 @@ Installation
 
 The installation of MARLlib has two parts: common installation and external environment installation.
 We've tested the installation on Python 3.8 with Ubuntu 18.04 and Ubuntu 20.04.
+MARLlib needs Python 3.8 or 3.9, because ray 1.8.0 has no packages for newer Python versions.
 
 
 MARLlib Installation
@@ -15,18 +16,20 @@ Here we show the example of building python 3.8 based conda environment.
 
 .. code-block:: shell
 
-    conda create -n marllib python=3.8
+    conda create -n marllib python=3.8  # or 3.9
     conda activate marllib
     git clone https://github.com/Replicable-MARL/MARLlib.git
     cd MARLlib
-    pip install --upgrade pip
+
+    # gym 0.20.0 can only be installed with these older versions
+    pip install "setuptools==65.5.0" "pip==21" "wheel==0.38.0"
     pip install -r requirements.txt
 
-    # recommend always keeping the gym version at 0.21.0.
-    pip install gym==0.21.0
+    # make marllib importable outside the MARLlib folder
+    pip install -e .
 
     # add patch files to MARLlib
-    python patch/add_patch.py -y
+    python marllib/patch/add_patch.py -y
 
 
 External Environments Requirements
