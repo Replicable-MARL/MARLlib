@@ -30,7 +30,7 @@ from marllib.marl.models import BaseRNN, BaseMLP, CentralizedCriticRNN, Centrali
     ValueDecompMLP, JointQMLP, JointQRNN, DDPGSeriesRNN, DDPGSeriesMLP
 from ray.rllib.env.multi_agent_env import MultiAgentEnv
 from ray.tune import register_env
-from copy import deepcopy
+from copy import copy, deepcopy
 from tabulate import tabulate
 from typing import Any, Dict, Tuple
 import yaml
@@ -250,7 +250,7 @@ class _Algo:
             2. $environment use config under "marl/algos/hyperparams/finetuned/$environment"
             3. "test" use config under "marl/algos/hyperparams/test"
         Returns:
-            _Algo
+            _Algo: a new algorithm object, so that calls with different hyperparameters do not affect each other
         """
         if hyperparam_source in ["common", "test"]:
             rel_path = "algos/hyperparams/{}/{}.yaml".format(hyperparam_source, self.name)
@@ -280,9 +280,10 @@ class _Algo:
         algo_config_dict["algo_args"] = dict_update(algo_config_dict["algo_args"],
                                                     user_algo_args, True)
 
-        self.algo_parameters = algo_config_dict
+        algo = copy(self)
+        algo.algo_parameters = algo_config_dict
 
-        return self
+        return algo
 
     def fit(self, env: Tuple[MultiAgentEnv, Dict], model: Tuple[Any, Dict], stop: Dict = None,
             **running_params) -> None:
@@ -300,7 +301,8 @@ class _Algo:
         env_instance, info = env
         model_class, model_info = model
 
-        self.config_dict = info
+        # merge into a copy, so that the same env and model can be used for other runs
+        self.config_dict = deepcopy(info)
         self.config_dict = recursive_dict_update(self.config_dict, model_info)
 
         self.config_dict = recursive_dict_update(self.config_dict, self.algo_parameters)
