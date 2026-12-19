@@ -36,6 +36,7 @@ from typing import Any, Dict, Tuple
 import yaml
 import os
 import sys
+import ray
 
 SYSPARAMs = deepcopy(sys.argv)
 
@@ -308,14 +309,21 @@ class _Algo:
 
         self.config_dict['algorithm'] = self.name
 
-        if self.algo_type == "IL":
-            return run_il(self.config_dict, env_instance, model_class, stop=stop)
-        elif self.algo_type == "VD":
-            return run_vd(self.config_dict, env_instance, model_class, stop=stop)
-        elif self.algo_type == "CC":
-            return run_cc(self.config_dict, env_instance, model_class, stop=stop)
-        else:
-            raise ValueError("not supported type {}".format(self.algo_type))
+        # run_il/run_vd/run_cc start Ray and only shut it down after training finishes. If a run fails,
+        # shut Ray down here, so that the next fit() in this process does not fail in ray.init().
+        ray_was_running = ray.is_initialized()
+        try:
+            if self.algo_type == "IL":
+                return run_il(self.config_dict, env_instance, model_class, stop=stop)
+            elif self.algo_type == "VD":
+                return run_vd(self.config_dict, env_instance, model_class, stop=stop)
+            elif self.algo_type == "CC":
+                return run_cc(self.config_dict, env_instance, model_class, stop=stop)
+            else:
+                raise ValueError("not supported type {}".format(self.algo_type))
+        finally:
+            if not ray_was_running and ray.is_initialized():
+                ray.shutdown()
 
     def render(self, env: Tuple[MultiAgentEnv, Dict], model: Tuple[Any, Dict], stop: Dict = None,
                **running_params) -> None:

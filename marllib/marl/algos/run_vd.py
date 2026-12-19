@@ -64,13 +64,13 @@ def run_vd(exp_info, env, model, stop=None):
             if exp_info["algorithm"] in ["vdn", "qmix"]:
                 raise ValueError(
                     "Algo -{}- only supports discrete action space,  Env -{}- requires MultiDiscrete action space".format(
-                        env_info["algorithm"],
+                        exp_info["algorithm"],
                         exp_info["env"]))
     else:  # continuous
         if exp_info["algorithm"] in ["coma", "vdn", "qmix"]:
             raise ValueError(
                 "Algo -{}- only supports discrete action space, Env -{}- requires continuous action space".format(
-                    env_info["algorithm"],
+                    exp_info["algorithm"],
                     exp_info["env"]))
 
     ######################
