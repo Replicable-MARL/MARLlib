@@ -288,7 +288,7 @@ class TestBaseOnMPE(unittest.TestCase):
                                         continuous_actions=True)
                     algo = getattr(marl.algos, algo_name)(hyperparam_source="test")
                     model = marl.build_model(env, algo, {"core_arch": "gru", "encode_layer": "8-8"})
-                    algo.fit(env, model, stop={"training_iteration": 1}, local_mode=True, num_gpus=1,
+                    algo.fit(env, model, stop={"training_iteration": 1}, local_mode=True, num_gpus=0,
                                  num_workers=2, share_policy="all", checkpoint_end=False)
                 elif algo_name in ["happo", "hatrpo"]:
                     continue
@@ -296,7 +296,7 @@ class TestBaseOnMPE(unittest.TestCase):
                     env = marl.make_env(environment_name="mpe", map_name="simple_spread", force_coop=True)
                     algo = getattr(marl.algos, algo_name)(hyperparam_source="test")
                     model = marl.build_model(env, algo, {"core_arch": "mlp", "encode_layer": "8-8"})
-                    algo.fit(env, model, stop={"training_iteration": 1}, local_mode=True, num_gpus=1,
+                    algo.fit(env, model, stop={"training_iteration": 1}, local_mode=True, num_gpus=0,
                                  num_workers=2, share_policy="group", checkpoint_end=False)
 
 
